@@ -815,6 +815,9 @@ impl App {
                 let size = g.window.inner_size();
                 g.gpu.resize(size.width, size.height);
                 self.gfx = Some(g);
+                // Skipping a frame must still queue the next one, or the loop waits for an event
+                // that may never come and the scene stays frozen (common after being hidden).
+                self.schedule(el);
                 return;
             }
             Err(wgpu::SurfaceError::OutOfMemory) => {
@@ -824,6 +827,7 @@ impl App {
             }
             Err(_) => {
                 self.gfx = Some(g);
+                self.schedule(el);
                 return;
             }
         };
