@@ -487,12 +487,8 @@ impl Analyzer {
             let m = if hi - lo < 1.0 {
                 self.mag_at((lo + hi) * 0.5)
             } else {
-                let mut mx = 0.0f32;
                 let end = (hi.floor() as usize).min(self.mag.len() - 1);
-                for k in lo.ceil() as usize..=end {
-                    mx = mx.max(self.mag[k]);
-                }
-                mx
+                self.mag.get(lo.ceil() as usize..=end).map_or(0.0, |s| s.iter().fold(0.0f32, |mx, &v| mx.max(v)))
             };
             *out = 20.0 * (m + 1e-9).log10() + self.band_tilt[b];
             max_db = max_db.max(*out);
