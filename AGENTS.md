@@ -54,7 +54,7 @@ cargo test                           # unit tests (currently settings migration)
 ```
 
 ```bash
-cargo clippy --all-targets           # the tree is warning-free; CI fails on any warning
+cargo clippy --all-targets           # keep the tree warning-free; CI reports warnings but doesn't fail on them
 ```
 
 ```bash
@@ -467,7 +467,7 @@ Keep the capture callback cheap: no allocation or locking beyond the existing pe
 
 ## 6. Verification checklist (before saying "done")
 
-1. `cargo check` and `cargo clippy --all-targets`: no warnings. `.github/workflows/ci.yml` runs clippy with `-D warnings` and the tests on every push to `main` and every pull request.
+1. `cargo check` and `cargo clippy --all-targets`: no warnings. `.github/workflows/ci.yml` runs clippy (warnings shown, not fatal) and the tests on every push to `main` and every pull request.
 2. `cargo test` passes. Add tests for pure logic you introduce, such as settings migration or maths helpers.
 3. `cargo run -- --snapshot <dir>` succeeds. For changes that shouldn't affect the visuals, the PNGs are byte-identical to the previous build. For visual changes, you've looked at the PNGs. Frame times and beat stats are in line.
 4. For UI, window-mode or input changes, the snapshot can't see them. Launch the app with a scratch `APPDATA`, confirm it starts and closes cleanly, and tell the user exactly what you couldn't check by eye, so they can click through it.
