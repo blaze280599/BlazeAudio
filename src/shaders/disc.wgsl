@@ -15,6 +15,8 @@ struct Params {
   // Text width of atlas rows 0-3 (now playing, title, artist, album), in row heights.
   widths: vec4f,
   ghost_w: f32, ghost_h: f32, ghost_period: f32, scroll: f32,
+  // 0 drops the rainbow sheen and the VHS chroma lag (the red and green fringes).
+  fringe: f32, _pad0: f32, _pad1: f32, _pad2: f32,
 };
 
 @group(0) @binding(3) var<uniform> P: Params;
@@ -126,7 +128,7 @@ fn disc(p: vec2f, bg: vec3f) -> vec3f {
   // Light catches the disc in two wedges, top and bottom; the rainbow follows the angle.
   let wedge = pow(abs(sin(a + 0.2)), 8.0);
   let hue = a / PI * 0.9 + r * 0.25 + 0.55 + G.flow * 0.01;
-  let rain = spectrum(hue);
+  let rain = spectrum(hue) * P.fringe;
 
   var face: vec3f;
   if (P.face < 0.5) {
@@ -134,7 +136,7 @@ fn disc(p: vec2f, bg: vec3f) -> vec3f {
     face += rain * 0.07 + vec3f(1.0, 0.95, 0.97) * wedge * 0.12;
   } else {
     let silver = vec3f(0.4 + 0.2 * wedge);
-    face = mix(silver, rain * (0.65 + 0.35 * r), 0.6 * (1.0 - wedge * 0.6));
+    face = mix(silver, spectrum(hue) * (0.65 + 0.35 * r), 0.6 * (1.0 - wedge * 0.6) * P.fringe);
     face += vec3f(1.0, 0.92, 0.95) * wedge * 0.35;
     // Faint printing turning with the disc, so the spin shows on bare chrome.
     let ra = atan2(dr.y, dr.x);
@@ -278,8 +280,9 @@ fn fs_vhs(in: VsOut) -> @location(0) vec4f {
   let cr = comp(x + 1.5 * k, uv.y);
   // Soft luma; chroma smeared wider and lagging to the right.
   let y = to_yiq(c0 * 0.5 + (cl + cr) * 0.25).x;
-  let chroma = (cl + comp(x - 4.0 * k, uv.y) + comp(x - 7.0 * k, uv.y)) / 3.0;
-  var col = max(from_yiq(vec3f(y, to_yiq(chroma).yz * 1.1)), vec3f(0.0));
+  let f = P.fringe;
+  let chroma = (comp(x - 1.5 * k * f, uv.y) + comp(x - 4.0 * k * f, uv.y) + comp(x - 7.0 * k * f, uv.y)) / 3.0;
+  var col = max(from_yiq(vec3f(y, to_yiq(chroma).yz * (1.0 + 0.1 * f))), vec3f(0.0));
   col = mix(c0, col, v);
 
   // Milky blacks, tape grain and white specks in the tracking band.

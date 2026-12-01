@@ -117,11 +117,13 @@ pub struct Settings {
     pub ghost: f32,
     /// Strength of the VHS tape look.
     pub vhs: f32,
+    /// Rainbow sheen on the disc and the VHS chroma lag; 0 leaves no red or green fringes.
+    pub fringe: f32,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { face: Face::Cover, size: 0.94, spin: 18.0, reactivity: 0.5, backdrop: Backdrop::Album, ghost: 0.5, vhs: 0.7 }
+        Self { face: Face::Cover, size: 0.94, spin: 18.0, reactivity: 0.5, backdrop: Backdrop::Album, ghost: 0.5, vhs: 0.7, fringe: 1.0 }
     }
 }
 
@@ -135,6 +137,7 @@ impl SceneConfig for Settings {
         choice(ui, t, "Backdrop", &mut self.backdrop, d.backdrop, &[(Backdrop::Album, "Album"), (Backdrop::Black, "Black")]);
         knob(ui, t, "Ghost text", &mut self.ghost, d.ghost, 0.0..=1.0, PCT);
         knob(ui, t, "VHS", &mut self.vhs, d.vhs, 0.0..=1.0, PCT);
+        knob(ui, t, "Colour fringe", &mut self.fringe, d.fringe, 0.0..=1.0, PCT);
     }
 
     fn randomize(&mut self, r: &mut dyn FnMut(f32, f32) -> f32) {
@@ -167,6 +170,8 @@ struct DiscParams {
     ghost_h: f32,
     ghost_period: f32,
     scroll: f32,
+    fringe: f32,
+    _pad: [f32; 3],
 }
 
 pub struct PictureDisc {
@@ -335,6 +340,8 @@ impl Scene for PictureDisc {
             ghost_h: GHOST_H,
             ghost_period: period,
             scroll: self.scroll,
+            fringe: s.fringe,
+            _pad: [0.0; 3],
         });
     }
 
