@@ -313,4 +313,17 @@ mod tests {
         let back: Settings = serde_json::from_value(v).unwrap();
         assert_eq!(back.scenes.scope.beam, 7.0);
     }
+
+    #[test]
+    fn tunnel_round_trips_and_defaults() {
+        use crate::scenes::tunnel;
+        // A file from before the tunnel existed loads it at its defaults.
+        let old: Settings = serde_json::from_str(r#"{"visual":"PictureDisc","scenes":{"scope":{"beam":5.0}}}"#).unwrap();
+        assert_eq!(old.scenes.tunnel.speed, tunnel::Settings::default().speed);
+        let mut s = Settings { visual: SceneId::NeonTunnel, ..Settings::default() };
+        s.scenes.tunnel.shape = tunnel::Shape::Triangle;
+        let back: Settings = serde_json::from_value(serde_json::to_value(&s).unwrap()).unwrap();
+        assert_eq!(back.visual, SceneId::NeonTunnel);
+        assert_eq!(back.scenes.tunnel.shape, tunnel::Shape::Triangle);
+    }
 }

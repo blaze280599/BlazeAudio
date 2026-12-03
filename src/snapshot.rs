@@ -379,6 +379,50 @@ pub fn run(dir: &Path) {
         save("disc_empty.png", img);
     }
 
+    // Neon Tunnel: time it, then a frame a few frames after a beat (pulse ring on its way), one
+    // per other shape, and one mid-intro.
+    gpu.scene = SceneId::NeonTunnel;
+    settings.visual = SceneId::NeonTunnel;
+    vis.scene_time = 0.0;
+    let t = Instant::now();
+    for _ in 0..150 {
+        step(&mut gpu, &mut vis, &settings, false);
+    }
+    let _ = gpu.device.poll(wgpu::PollType::Wait { submission_index: None, timeout: None });
+    let ms = t.elapsed().as_secs_f32() * 1000.0 / 150.0;
+    report += &format!("render (neon tunnel): {ms:.2} ms/frame (CPU+GPU, 1280x720, unthrottled)\n");
+    let mut since = None;
+    for _ in 0..120 {
+        let cap = step(&mut gpu, &mut vis, &settings, true);
+        if since.is_none() && vis.kick > 0.8 {
+            since = Some(0);
+        }
+        if let Some(n) = since.as_mut() {
+            *n += 1;
+            if *n == 6 {
+                if let Some(img) = cap {
+                    save("tunnel.png", img);
+                }
+                break;
+            }
+        }
+    }
+    use crate::scenes::tunnel::Shape as TunnelShape;
+    for (shape, name) in [(TunnelShape::Round, "round"), (TunnelShape::Square, "square"), (TunnelShape::Triangle, "triangle")] {
+        settings.scenes.tunnel.shape = shape;
+        for _ in 0..20 {
+            step(&mut gpu, &mut vis, &settings, false);
+        }
+        if let Some(img) = step(&mut gpu, &mut vis, &settings, true) {
+            save(&format!("tunnel_{name}.png"), img);
+        }
+    }
+    settings.scenes.tunnel = Default::default();
+    vis.scene_time = 0.7;
+    if let Some(img) = step(&mut gpu, &mut vis, &settings, true) {
+        save("tunnel_intro.png", img);
+    }
+
     let expected = (time * BPM / 60.0) as u32;
     let phases: Vec<f32> = phases.iter().map(|p| (p * 100.0).round() / 100.0).collect();
     report += &format!(

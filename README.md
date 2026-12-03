@@ -55,6 +55,7 @@ Recorded live while playing music; the colours come from the track's album art.
 | **Phosphor Scope** | A vector oscilloscope on curved CRT glass, tracing the live waveform with a glowing afterglow, as a classic sweep or wrapped around a circle. |
 | **Crystalized Ball** | A glass sphere ringed with crackling electric strands, full of glowing dust. Beats surge the rim, fire sparks and toss the dust like a snow globe, and the spectrum shapes the flares around the rim. |
 | **Picture Disc** | Late-night music TV. A CD printed with the album cover spins at the edge of the screen beside a "now playing." card with the cover, title, artist and album over a dotted spectrum meter, all through a VHS tape look. Beats speed up the spin and knock the picture about. |
+| **Neon Tunnel** | A flight down a winding tunnel lined with rings of light, each a dashed spectrum wrapped around the walls. Round, hexagonal, square or triangular. The music speeds the flight, beats fire pulse rings down the tunnel, and highs light sparks that streak past. |
 
 Switch with the buttons in **Visuals**. **Auto-switch** can move on by itself on each new track or on a timer.
 

@@ -21,6 +21,7 @@ pub mod ball;
 pub mod disc;
 pub mod scope;
 mod terminal;
+pub mod tunnel;
 
 use bytemuck::Pod;
 use serde::{Deserialize, Serialize};
@@ -38,11 +39,19 @@ pub enum SceneId {
     Scope,
     CrystalBall,
     PictureDisc,
+    NeonTunnel,
 }
 
 impl SceneId {
     /// In the order of the sidebar buttons.
-    pub const ALL: [SceneId; 5] = [SceneId::Terminal, SceneId::GradientAscii, SceneId::Scope, SceneId::CrystalBall, SceneId::PictureDisc];
+    pub const ALL: [SceneId; 6] = [
+        SceneId::Terminal,
+        SceneId::GradientAscii,
+        SceneId::Scope,
+        SceneId::CrystalBall,
+        SceneId::PictureDisc,
+        SceneId::NeonTunnel,
+    ];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -51,6 +60,7 @@ impl SceneId {
             SceneId::Scope => "Phosphor Scope",
             SceneId::CrystalBall => "Crystalized Ball",
             SceneId::PictureDisc => "Picture Disc",
+            SceneId::NeonTunnel => "Neon Tunnel",
         }
     }
 
@@ -62,6 +72,7 @@ impl SceneId {
             SceneId::Scope => Box::new(scope::Scope::new(gpu, size)),
             SceneId::CrystalBall => Box::new(ball::CrystalBall::new(gpu)),
             SceneId::PictureDisc => Box::new(disc::PictureDisc::new(gpu, size)),
+            SceneId::NeonTunnel => Box::new(tunnel::NeonTunnel::new(gpu)),
         }
     }
 
@@ -84,6 +95,7 @@ pub struct SceneSettings {
     pub scope: scope::Settings,
     pub ball: ball::Settings,
     pub disc: disc::Settings,
+    pub tunnel: tunnel::Settings,
 }
 
 impl SceneSettings {
@@ -95,6 +107,7 @@ impl SceneSettings {
             SceneId::Scope => Some(&mut self.scope),
             SceneId::CrystalBall => Some(&mut self.ball),
             SceneId::PictureDisc => Some(&mut self.disc),
+            SceneId::NeonTunnel => Some(&mut self.tunnel),
         }
     }
 
