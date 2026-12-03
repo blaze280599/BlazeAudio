@@ -170,7 +170,7 @@ Key facts:
 
 ### 3.4 Rendering (`gpu.rs`, `scenes/`, `shaders/`)
 
-Pipeline per frame: **scene → Rgba16Float scene target → bloom downsample ×6 (13-tap, Karis on the first level, soft-knee threshold) → tent upsample (additive) → tonemap (fitted ACES, chromatic aberration on kicks, vignette, grain and dither in display space) → swapchain viewport → egui.**
+Pipeline per frame: **scene → Rgba16Float scene target → bloom downsample ×6 (13-tap, Karis on the first level, soft-knee threshold) → tent upsample (additive) → tonemap (fitted ACES, chromatic aberration on kicks, vignette, grain and dither in display space; the grain is soft clumps that change at 24 Hz, since fresh per-frame noise averages out to nothing at high refresh rates, while the dither stays per frame) → swapchain viewport → egui.**
 
 Ownership:
 

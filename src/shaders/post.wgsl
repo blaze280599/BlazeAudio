@@ -142,11 +142,16 @@ fn fs_tonemap(in: VsOut) -> @location(0) vec4f {
 
   var m = aces_fitted(col);
 
-  // Film grain + dither in display space so blacks don't band or turn noisy.
+  // Film grain + dither in display space so blacks don't band or turn noisy. The grain is soft
+  // clumps that change at film rate (24 Hz): fresh noise every frame averages out to nothing
+  // at high refresh rates. The dither stays per frame and per pixel.
   var sr = to_srgb(m);
+  let tick = floor(G.time * 24.0);
+  let shift = vec2f(hash11(tick), hash11(tick + 17.0)) * 512.0;
+  let grain = (noise2(in.pos.xy / 1.6 + shift) - 0.5) * 1.6;
   let n = hash21(in.pos.xy + fract(G.time * 7.31) * vec2f(193.0, 71.0)) - 0.5;
   let n2 = hash21(in.pos.yx * 1.37 + fract(G.time * 3.17) * vec2f(53.0, 151.0)) - 0.5;
-  sr += vec3f(n * G.grain * 0.045 * (0.4 + 0.6 * (1.0 - luma(sr))) + (n2 + n) * (0.5 / 255.0));
+  sr += vec3f(grain * G.grain * 0.045 * (0.4 + 0.6 * (1.0 - luma(sr))) + (n2 + n) * (0.5 / 255.0));
   m = to_linear(clamp(sr, vec3f(0.0), vec3f(1.0)));
   return vec4f(m, 1.0);
 }
