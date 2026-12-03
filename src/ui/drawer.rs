@@ -7,7 +7,7 @@ use super::theme::{to_c32, tokens, Tokens};
 use super::widgets::{choice, heading, icon_button, knob, num, segmented, spectrum_meter, PCT};
 use super::{Section, UiAction, UiCtx, UiState, SECTIONS};
 use crate::palette::{Palette, PRESETS};
-use crate::scenes::SceneId;
+use crate::scenes::{SceneId, FILM_GRAIN_MAX};
 use crate::settings::{AutoScene, DockAway, DockSide, Settings, UiTheme, UpdateMode, WindowMode};
 use crate::update::{Status as UpdateStatus, UpdateCmd, VERSION};
 
@@ -250,7 +250,13 @@ fn visuals(ui: &mut egui::Ui, s: &mut Settings, t: &Tokens) {
     knob(ui, t, "Bloom threshold", &mut s.bloom_threshold, d.bloom_threshold, 0.0..=3.0, num(2, ""));
     knob(ui, t, "Exposure", &mut s.exposure, d.exposure, 0.3..=3.0, num(2, ""));
     knob(ui, t, "Chromatic", &mut s.chromatic, d.chromatic, 0.0..=2.0, num(2, ""));
-    knob(ui, t, "Film grain", &mut s.grain, d.grain, 0.0..=1.5, num(2, ""));
+    // Some scenes keep their own film grain; while one is on screen the knob edits that.
+    let grain_default = d.scenes.film_grain(s.visual).unwrap_or(d.grain);
+    let grain = match s.scenes.film_grain_mut(s.visual) {
+        Some(g) => g,
+        None => &mut s.grain,
+    };
+    knob(ui, t, "Film grain", grain, grain_default, 0.0..=FILM_GRAIN_MAX, num(2, ""));
     knob(ui, t, "Vignette", &mut s.vignette, d.vignette, 0.0..=1.0, PCT);
     knob(ui, t, "Render scale", &mut s.render_scale, d.render_scale, 0.5..=1.0, PCT);
 }

@@ -20,7 +20,7 @@ BlazeAudio is a single-binary Windows music visualizer written in Rust.
 - It **controls the system output volume** through Core Audio.
 - It **updates itself** from this repo's GitHub releases. It's a portable exe, so the update replaces the exe in place.
 
-The current scenes are **Faulty Terminal** (CRT glyph spectrum), **Gradient ASCII** (a light seen through a glyph grid), **Phosphor Scope** (a vector oscilloscope with afterglow), **Crystalized Ball** (an electric glass sphere full of instanced dust particles), **Picture Disc** (a spinning CD printed with the album cover beside a music-TV "now playing." card, through a VHS pass) **Neon Tunnel** (a flight down a winding tunnel of dashed spectrum rings) and **Neon Glyphs** (a tilted, ray-marched slab of scrambling neon characters with beat burst rings and trails). More scenes are planned; the scene framework in `src/scenes/` exists for that reason.
+The current scenes are **Faulty Terminal** (CRT glyph spectrum), **Gradient ASCII** (a light seen through a glyph grid), **Phosphor Scope** (a vector oscilloscope with afterglow), **Crystalized Ball** (an electric glass sphere full of instanced dust particles), **Picture Disc** (a spinning CD printed with the album cover beside a music-TV "now playing." card, through a VHS pass) **Neon Tunnel** (a flight down a winding tunnel of dashed spectrum rings) **Neon Glyphs** (a tilted, ray-marched slab of scrambling neon characters with beat burst rings and trails) and **Heatwave** (rings of heat climbing from a source in a fan, coloured through a black-to-palette ramp). More scenes are planned; the scene framework in `src/scenes/` exists for that reason.
 
 ### Hard constraints
 
@@ -81,7 +81,7 @@ cargo run -- --snapshot snapshots    # headless self-test: PNGs + report.txt, no
 
 1. It synthesizes a 124 BPM track (kick, off-beat hats, snare, saw bass, pad).
 2. It feeds 8 s of it through the real analyzer (`audio::Offline`) and checks beat count and phase.
-3. It renders each scene offscreen at 1280×720 with a fixed 1/60 s step: `terminal.png`, `terminal_beat.png`, `ascii_{horizon,pinch,rise,eclipse,intro}.png`, `scope_{yt,polar}.png`, `ball{,_beat,_fall,_intro}.png`, `disc{,_mono,_intro,_long,_chrome,_empty}.png` and `tunnel{,_round,_square,_triangle,_intro}.png` and `glyphs{,_wide,_intro}.png`.
+3. It renders each scene offscreen at 1280×720 with a fixed 1/60 s step: `terminal.png`, `terminal_beat.png`, `ascii_{horizon,pinch,rise,eclipse,intro}.png`, `scope_{yt,polar}.png`, `ball{,_beat,_fall,_intro}.png`, `disc{,_mono,_intro,_long,_chrome,_empty}.png` and `tunnel{,_round,_square,_triangle,_intro}.png` `glyphs{,_wide,_intro}.png` and `heatwave{,_center,_left,_intro}.png`.
 4. It writes `report.txt` (adapter, init time, ms/frame per scene, beats detected vs expected, BPM, beat phases) and `onset_trace.csv`.
 
 **The run is deterministic.** For a refactor or any change that shouldn't alter the visuals, build the old commit, snapshot into `before/`, build yours, snapshot into `after/`, and byte-compare the PNGs (`cmp`). They must be identical. For changes that are meant to alter the visuals, look at the PNGs; the Read tool can open images. Also check `report.txt`: beats should be about 40 over about 19.8 s (the report gives the expected count) with a BPM near 124, and most phases should cluster near 0.0x.
@@ -246,10 +246,11 @@ UI conventions:
 ### 3.8 Settings (`settings.rs`)
 
 - `Settings` is one `#[serde(default)]` struct. A missing field takes its default, and unknown fields are ignored. A file that fails to parse as a whole falls back to all defaults; that's the existing behaviour.
-- Scene-specific settings live in `settings.scenes: SceneSettings`, one field per scene with settings (`ascii`, `scope`, `ball`, `disc`, `tunnel`, `glyphs`), each that scene's own `Settings` struct. In JSON they appear as `"scenes": { "ascii": {..}, "scope": {..}, .. }`.
+- Scene-specific settings live in `settings.scenes: SceneSettings`, one field per scene with settings (`ascii`, `scope`, `ball`, `disc`, `tunnel`, `glyphs`, `heatwave`), each that scene's own `Settings` struct. In JSON they appear as `"scenes": { "ascii": {..}, "scope": {..}, .. }`.
 - `load()` parses into `serde_json::Value`, runs `migrate()`, then deserializes. `migrate()` currently moves legacy flat `ascii_*` and `scope_*` keys into `scenes`. Unit tests next to it cover migration and round-tripping.
 - **Stored names are an API.** The field names and enum variant names in `Settings`, `SceneSettings`, scene `Settings` structs and `SceneId` are what users' files contain. Renaming one silently resets that value for everyone unless you add a migration or `#[serde(alias = "...")]`. There's an example of the alias approach on `scope::Mode::Yt`.
 - "The look" (what Randomize, Reset and Undo touch) is `Settings::copy_look` and `randomize_visuals`: every scene's settings plus the post effects (intensity, bloom, exposure, chromatic, grain, vignette). The current scene and render scale are deliberately excluded.
+- **Per-scene film grain**: Neon Glyphs and Heatwave keep their own `film_grain` (default `scenes::FILM_GRAIN_MAX`, the top of the slider). `SceneSettings::film_grain(id)` replaces `Settings::grain` in `VisState::globals` while such a scene is on screen, and the drawer's Film grain knob edits the scene's value then (`film_grain_mut`). A new scene that wants its own default grain adds a field and arms in both functions.
 - "Reset all settings" (General) keeps theme, start mode, the dock settings, the Updates choice, sidebar size and window geometry.
 
 ### 3.9 Updates (`update.rs`)

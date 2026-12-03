@@ -156,7 +156,7 @@ impl VisState {
             bloom_strength: s.bloom_strength,
             exposure: s.exposure,
             chromatic: s.chromatic,
-            grain: s.grain,
+            grain: s.scenes.film_grain(s.visual).unwrap_or(s.grain),
             vignette: s.vignette,
             energy: self.energy,
             beat_age: self.beat_age,

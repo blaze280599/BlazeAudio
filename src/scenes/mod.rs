@@ -20,6 +20,7 @@ pub mod ascii;
 pub mod ball;
 pub mod disc;
 pub mod glyphs;
+pub mod heatwave;
 pub mod scope;
 mod terminal;
 pub mod tunnel;
@@ -42,11 +43,12 @@ pub enum SceneId {
     PictureDisc,
     NeonTunnel,
     NeonGlyphs,
+    Heatwave,
 }
 
 impl SceneId {
     /// In the order of the sidebar buttons.
-    pub const ALL: [SceneId; 7] = [
+    pub const ALL: [SceneId; 8] = [
         SceneId::Terminal,
         SceneId::GradientAscii,
         SceneId::Scope,
@@ -54,6 +56,7 @@ impl SceneId {
         SceneId::PictureDisc,
         SceneId::NeonTunnel,
         SceneId::NeonGlyphs,
+        SceneId::Heatwave,
     ];
 
     pub fn name(self) -> &'static str {
@@ -65,6 +68,7 @@ impl SceneId {
             SceneId::PictureDisc => "Picture Disc",
             SceneId::NeonTunnel => "Neon Tunnel",
             SceneId::NeonGlyphs => "Neon Glyphs",
+            SceneId::Heatwave => "Heatwave",
         }
     }
 
@@ -78,6 +82,7 @@ impl SceneId {
             SceneId::PictureDisc => Box::new(disc::PictureDisc::new(gpu, size)),
             SceneId::NeonTunnel => Box::new(tunnel::NeonTunnel::new(gpu)),
             SceneId::NeonGlyphs => Box::new(glyphs::NeonGlyphs::new(gpu, size)),
+            SceneId::Heatwave => Box::new(heatwave::Heatwave::new(gpu, size)),
         }
     }
 
@@ -92,6 +97,9 @@ impl SceneId {
     }
 }
 
+/// Top of the Film grain slider. Neon Glyphs and Heatwave default to it.
+pub const FILM_GRAIN_MAX: f32 = 1.5;
+
 /// Every scene's own settings, stored in settings.json under `scenes`.
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -102,6 +110,7 @@ pub struct SceneSettings {
     pub disc: disc::Settings,
     pub tunnel: tunnel::Settings,
     pub glyphs: glyphs::Settings,
+    pub heatwave: heatwave::Settings,
 }
 
 impl SceneSettings {
@@ -115,6 +124,26 @@ impl SceneSettings {
             SceneId::PictureDisc => Some(&mut self.disc),
             SceneId::NeonTunnel => Some(&mut self.tunnel),
             SceneId::NeonGlyphs => Some(&mut self.glyphs),
+            SceneId::Heatwave => Some(&mut self.heatwave),
+        }
+    }
+
+    /// The film grain of a scene that keeps its own (it replaces `Settings::grain` while that
+    /// scene is on screen), or `None` for one that uses the app-wide value.
+    pub fn film_grain_mut(&mut self, id: SceneId) -> Option<&mut f32> {
+        match id {
+            SceneId::NeonGlyphs => Some(&mut self.glyphs.film_grain),
+            SceneId::Heatwave => Some(&mut self.heatwave.film_grain),
+            _ => None,
+        }
+    }
+
+    /// The film grain to use while `id` is on screen, if the scene keeps its own.
+    pub fn film_grain(&self, id: SceneId) -> Option<f32> {
+        match id {
+            SceneId::NeonGlyphs => Some(self.glyphs.film_grain),
+            SceneId::Heatwave => Some(self.heatwave.film_grain),
+            _ => None,
         }
     }
 

@@ -45,6 +45,8 @@ pub struct Settings {
     pub trails: f32,
     pub fade: f32,
     pub fringe: f32,
+    /// Replaces the app-wide film grain while this scene is on screen.
+    pub film_grain: f32,
 }
 
 impl Default for Settings {
@@ -63,6 +65,7 @@ impl Default for Settings {
             trails: 0.25,
             fade: 0.75,
             fringe: 0.5,
+            film_grain: super::FILM_GRAIN_MAX,
         }
     }
 }
@@ -99,6 +102,7 @@ impl SceneConfig for Settings {
         self.trails = r(0.0, 0.6);
         self.fade = r(0.4, 0.9);
         self.fringe = r(0.0, 1.0);
+        self.film_grain = r(0.6, super::FILM_GRAIN_MAX);
     }
 }
 

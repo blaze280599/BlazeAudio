@@ -468,6 +468,53 @@ pub fn run(dir: &Path) {
         save("glyphs_wide.png", img);
     }
 
+    // Heatwave: one mid-intro, then time it, a frame a few frames after a beat (wave on its
+    // way out), one rising from the centre, and one in the effect's own colours from the left.
+    gpu.scene = SceneId::Heatwave;
+    settings.visual = SceneId::Heatwave;
+    vis.scene_time = 0.0;
+    for _ in 0..59 {
+        step(&mut gpu, &mut vis, &settings, false);
+    }
+    if let Some(img) = step(&mut gpu, &mut vis, &settings, true) {
+        save("heatwave_intro.png", img);
+    }
+    let t = Instant::now();
+    for _ in 0..150 {
+        step(&mut gpu, &mut vis, &settings, false);
+    }
+    let _ = gpu.device.poll(wgpu::PollType::Wait { submission_index: None, timeout: None });
+    let ms = t.elapsed().as_secs_f32() * 1000.0 / 150.0;
+    report += &format!("render (heatwave): {ms:.2} ms/frame (CPU+GPU, 1280x720, unthrottled)
+");
+    let mut since = None;
+    for _ in 0..120 {
+        let cap = step(&mut gpu, &mut vis, &settings, true);
+        if since.is_none() && vis.kick > 0.8 {
+            since = Some(0);
+        }
+        if let Some(n) = since.as_mut() {
+            *n += 1;
+            if *n == 10 {
+                if let Some(img) = cap {
+                    save("heatwave.png", img);
+                }
+                break;
+            }
+        }
+    }
+    use crate::scenes::heatwave::{Colors, Source};
+    for (source, colors, name) in [(Source::Center, Colors::Album, "center"), (Source::Left, Colors::Heatwave, "left")] {
+        settings.scenes.heatwave.source = source;
+        settings.scenes.heatwave.colors = colors;
+        for _ in 0..20 {
+            step(&mut gpu, &mut vis, &settings, false);
+        }
+        if let Some(img) = step(&mut gpu, &mut vis, &settings, true) {
+            save(&format!("heatwave_{name}.png"), img);
+        }
+    }
+
     let expected = (time * BPM / 60.0) as u32;
     let phases: Vec<f32> = phases.iter().map(|p| (p * 100.0).round() / 100.0).collect();
     report += &format!(

@@ -326,4 +326,16 @@ mod tests {
         assert_eq!(back.visual, SceneId::NeonTunnel);
         assert_eq!(back.scenes.tunnel.shape, tunnel::Shape::Triangle);
     }
+
+    #[test]
+    fn scene_film_grain_defaults_to_max() {
+        use crate::scenes::FILM_GRAIN_MAX;
+        // A file saved before these scenes kept their own grain still gets it maxed out, while
+        // other scenes go on using the app-wide value.
+        let old: Settings = serde_json::from_str(r#"{"grain":0.2,"scenes":{"glyphs":{"cell":20.0}}}"#).unwrap();
+        assert_eq!(old.scenes.film_grain(SceneId::NeonGlyphs), Some(FILM_GRAIN_MAX));
+        assert_eq!(old.scenes.film_grain(SceneId::Heatwave), Some(FILM_GRAIN_MAX));
+        assert_eq!(old.scenes.film_grain(SceneId::NeonTunnel), None);
+        assert_eq!(old.grain, 0.2);
+    }
 }
