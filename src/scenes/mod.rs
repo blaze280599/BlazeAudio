@@ -19,6 +19,7 @@
 pub mod ascii;
 pub mod ball;
 pub mod disc;
+pub mod glyphs;
 pub mod scope;
 mod terminal;
 pub mod tunnel;
@@ -40,17 +41,19 @@ pub enum SceneId {
     CrystalBall,
     PictureDisc,
     NeonTunnel,
+    NeonGlyphs,
 }
 
 impl SceneId {
     /// In the order of the sidebar buttons.
-    pub const ALL: [SceneId; 6] = [
+    pub const ALL: [SceneId; 7] = [
         SceneId::Terminal,
         SceneId::GradientAscii,
         SceneId::Scope,
         SceneId::CrystalBall,
         SceneId::PictureDisc,
         SceneId::NeonTunnel,
+        SceneId::NeonGlyphs,
     ];
 
     pub fn name(self) -> &'static str {
@@ -61,6 +64,7 @@ impl SceneId {
             SceneId::CrystalBall => "Crystalized Ball",
             SceneId::PictureDisc => "Picture Disc",
             SceneId::NeonTunnel => "Neon Tunnel",
+            SceneId::NeonGlyphs => "Neon Glyphs",
         }
     }
 
@@ -73,6 +77,7 @@ impl SceneId {
             SceneId::CrystalBall => Box::new(ball::CrystalBall::new(gpu)),
             SceneId::PictureDisc => Box::new(disc::PictureDisc::new(gpu, size)),
             SceneId::NeonTunnel => Box::new(tunnel::NeonTunnel::new(gpu)),
+            SceneId::NeonGlyphs => Box::new(glyphs::NeonGlyphs::new(gpu, size)),
         }
     }
 
@@ -96,6 +101,7 @@ pub struct SceneSettings {
     pub ball: ball::Settings,
     pub disc: disc::Settings,
     pub tunnel: tunnel::Settings,
+    pub glyphs: glyphs::Settings,
 }
 
 impl SceneSettings {
@@ -108,6 +114,7 @@ impl SceneSettings {
             SceneId::CrystalBall => Some(&mut self.ball),
             SceneId::PictureDisc => Some(&mut self.disc),
             SceneId::NeonTunnel => Some(&mut self.tunnel),
+            SceneId::NeonGlyphs => Some(&mut self.glyphs),
         }
     }
 

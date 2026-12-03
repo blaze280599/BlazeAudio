@@ -20,7 +20,7 @@ BlazeAudio is a single-binary Windows music visualizer written in Rust.
 - It **controls the system output volume** through Core Audio.
 - It **updates itself** from this repo's GitHub releases. It's a portable exe, so the update replaces the exe in place.
 
-The current scenes are **Faulty Terminal** (CRT glyph spectrum), **Gradient ASCII** (a light seen through a glyph grid), **Phosphor Scope** (a vector oscilloscope with afterglow), **Crystalized Ball** (an electric glass sphere full of instanced dust particles), **Picture Disc** (a spinning CD printed with the album cover beside a music-TV "now playing." card, through a VHS pass) and **Neon Tunnel** (a flight down a winding tunnel of dashed spectrum rings). More scenes are planned; the scene framework in `src/scenes/` exists for that reason.
+The current scenes are **Faulty Terminal** (CRT glyph spectrum), **Gradient ASCII** (a light seen through a glyph grid), **Phosphor Scope** (a vector oscilloscope with afterglow), **Crystalized Ball** (an electric glass sphere full of instanced dust particles), **Picture Disc** (a spinning CD printed with the album cover beside a music-TV "now playing." card, through a VHS pass) **Neon Tunnel** (a flight down a winding tunnel of dashed spectrum rings) and **Neon Glyphs** (a tilted, ray-marched slab of scrambling neon characters with beat burst rings and trails). More scenes are planned; the scene framework in `src/scenes/` exists for that reason.
 
 ### Hard constraints
 
@@ -81,7 +81,7 @@ cargo run -- --snapshot snapshots    # headless self-test: PNGs + report.txt, no
 
 1. It synthesizes a 124 BPM track (kick, off-beat hats, snare, saw bass, pad).
 2. It feeds 8 s of it through the real analyzer (`audio::Offline`) and checks beat count and phase.
-3. It renders each scene offscreen at 1280×720 with a fixed 1/60 s step: `terminal.png`, `terminal_beat.png`, `ascii_{horizon,pinch,rise,eclipse,intro}.png`, `scope_{yt,polar}.png`, `ball{,_beat,_fall,_intro}.png`, `disc{,_mono,_intro,_long,_chrome,_empty}.png` and `tunnel{,_round,_square,_triangle,_intro}.png`.
+3. It renders each scene offscreen at 1280×720 with a fixed 1/60 s step: `terminal.png`, `terminal_beat.png`, `ascii_{horizon,pinch,rise,eclipse,intro}.png`, `scope_{yt,polar}.png`, `ball{,_beat,_fall,_intro}.png`, `disc{,_mono,_intro,_long,_chrome,_empty}.png` and `tunnel{,_round,_square,_triangle,_intro}.png` and `glyphs{,_wide,_intro}.png`.
 4. It writes `report.txt` (adapter, init time, ms/frame per scene, beats detected vs expected, BPM, beat phases) and `onset_trace.csv`.
 
 **The run is deterministic.** For a refactor or any change that shouldn't alter the visuals, build the old commit, snapshot into `before/`, build yours, snapshot into `after/`, and byte-compare the PNGs (`cmp`). They must be identical. For changes that are meant to alter the visuals, look at the PNGs; the Read tool can open images. Also check `report.txt`: beats should be about 40 over about 19.8 s (the report gives the expected count) with a BPM near 124, and most phases should cluster near 0.0x.
@@ -246,7 +246,7 @@ UI conventions:
 ### 3.8 Settings (`settings.rs`)
 
 - `Settings` is one `#[serde(default)]` struct. A missing field takes its default, and unknown fields are ignored. A file that fails to parse as a whole falls back to all defaults; that's the existing behaviour.
-- Scene-specific settings live in `settings.scenes: SceneSettings`, one field per scene with settings (`ascii`, `scope`, `ball`, `disc`, `tunnel`), each that scene's own `Settings` struct. In JSON they appear as `"scenes": { "ascii": {..}, "scope": {..}, .. }`.
+- Scene-specific settings live in `settings.scenes: SceneSettings`, one field per scene with settings (`ascii`, `scope`, `ball`, `disc`, `tunnel`, `glyphs`), each that scene's own `Settings` struct. In JSON they appear as `"scenes": { "ascii": {..}, "scope": {..}, .. }`.
 - `load()` parses into `serde_json::Value`, runs `migrate()`, then deserializes. `migrate()` currently moves legacy flat `ascii_*` and `scope_*` keys into `scenes`. Unit tests next to it cover migration and round-tripping.
 - **Stored names are an API.** The field names and enum variant names in `Settings`, `SceneSettings`, scene `Settings` structs and `SceneId` are what users' files contain. Renaming one silently resets that value for everyone unless you add a migration or `#[serde(alias = "...")]`. There's an example of the alias approach on `scope::Mode::Yt`.
 - "The look" (what Randomize, Reset and Undo touch) is `Settings::copy_look` and `randomize_visuals`: every scene's settings plus the post effects (intensity, bloom, exposure, chromatic, grain, vignette). The current scene and render scale are deliberately excluded.
@@ -526,6 +526,7 @@ Release build, RTX 5070 Ti, 2560×1440 at 170 Hz:
 - **WGSL ⇄ Rust layout drift.** `Globals` and every `Params` exist twice. A mismatch doesn't error; it just feeds garbage into the shader. Change both sides together, keep vec4s and arrays 16-byte aligned, and keep the "Must match" doc comment.
 - **FXC**: the DX12 backend compiles through FXC (HLSL SM5), which is slower and stricter than DXC. Very long unrolled loops or huge shaders can take seconds to compile or fail. Watch the "init" line in `report.txt` when adding heavy shaders: scenes compile in parallel, so the slowest one sets startup time. FXC unrolls loops with constant bounds and inlines every call, so a noise-heavy function called from two places, or a constant-bound loop around one, multiplies compile time; bound the loop by a uniform and call the expensive function once.
 - **WGSL reserved words**: names like `patch`, `filter`, `sample` and `target` are reserved in WGSL even though they're common variable names; naga rejects them at startup.
+- **Storage-buffer reads in a per-pixel loop**: reading `A.bands` (through `band()`) on every step of a ray march cost Neon Glyphs about twice its whole frame. When a loop needs audio data, pass a compact copy in the scene's `Params` (it keeps 16 averaged bands there). And when timing a shader by cutting pieces out, keep the result alive: if the output stops depending on a loop, the compiler drops the whole loop and the timing lies.
 - **Uniform size**: `Params` is capped at 256 bytes (`PARAMS_BYTES`); `Params::set` asserts. For more data, use a storage buffer or texture owned by the scene in group 1.
 - **Name collisions** with `common.wgsl`: a scene shader can't define `G`, `A`, `P` (except its own `Params`), `vs_full`, `VsOut`, `hash11`, `band`, `pal`, `luma`, `crt_curve` and so on.
 - **`SceneId::ALL` order** sets the order of the scene buttons and the startup default (`ALL[0]`).

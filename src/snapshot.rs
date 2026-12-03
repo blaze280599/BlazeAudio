@@ -423,6 +423,51 @@ pub fn run(dir: &Path) {
         save("tunnel_intro.png", img);
     }
 
+    // Neon Glyphs: one mid-intro (straight after switching, so no other scene's trails), then
+    // time it, a frame a few frames after a beat (burst ring spreading), and one turned and wide.
+    gpu.scene = SceneId::NeonGlyphs;
+    settings.visual = SceneId::NeonGlyphs;
+    vis.scene_time = 0.0;
+    for _ in 0..47 {
+        step(&mut gpu, &mut vis, &settings, false);
+    }
+    if let Some(img) = step(&mut gpu, &mut vis, &settings, true) {
+        save("glyphs_intro.png", img);
+    }
+    let t = Instant::now();
+    for _ in 0..150 {
+        step(&mut gpu, &mut vis, &settings, false);
+    }
+    let _ = gpu.device.poll(wgpu::PollType::Wait { submission_index: None, timeout: None });
+    let ms = t.elapsed().as_secs_f32() * 1000.0 / 150.0;
+    report += &format!("render (neon glyphs): {ms:.2} ms/frame (CPU+GPU, 1280x720, unthrottled)\n");
+    let mut since = None;
+    for _ in 0..120 {
+        let cap = step(&mut gpu, &mut vis, &settings, true);
+        if since.is_none() && vis.kick > 0.8 {
+            since = Some(0);
+        }
+        if let Some(n) = since.as_mut() {
+            *n += 1;
+            if *n == 12 {
+                if let Some(img) = cap {
+                    save("glyphs.png", img);
+                }
+                break;
+            }
+        }
+    }
+    settings.scenes.glyphs.turn = 30.0;
+    settings.scenes.glyphs.tilt = 50.0;
+    settings.scenes.glyphs.fov = 90.0;
+    settings.scenes.glyphs.density = 0.25;
+    for _ in 0..30 {
+        step(&mut gpu, &mut vis, &settings, false);
+    }
+    if let Some(img) = step(&mut gpu, &mut vis, &settings, true) {
+        save("glyphs_wide.png", img);
+    }
+
     let expected = (time * BPM / 60.0) as u32;
     let phases: Vec<f32> = phases.iter().map(|p| (p * 100.0).round() / 100.0).collect();
     report += &format!(
