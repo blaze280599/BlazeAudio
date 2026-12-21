@@ -515,6 +515,62 @@ pub fn run(dir: &Path) {
         }
     }
 
+    // Particle Rays: one mid-intro, then time it, a frame a few frames after a beat (ripple on its
+    // way down), the effect's own colours, and a tilted, wider fan with scattered ripples.
+    use crate::scenes::rays;
+    gpu.scene = SceneId::ParticleRays;
+    settings.visual = SceneId::ParticleRays;
+    vis.scene_time = 0.0;
+    for _ in 0..34 {
+        step(&mut gpu, &mut vis, &settings, false);
+    }
+    if let Some(img) = step(&mut gpu, &mut vis, &settings, true) {
+        save("rays_intro.png", img);
+    }
+    let t = Instant::now();
+    for _ in 0..150 {
+        step(&mut gpu, &mut vis, &settings, false);
+    }
+    let _ = gpu.device.poll(wgpu::PollType::Wait { submission_index: None, timeout: None });
+    let ms = t.elapsed().as_secs_f32() * 1000.0 / 150.0;
+    report += &format!("render (particle rays): {ms:.2} ms/frame (CPU+GPU, 1280x720, unthrottled)\n");
+    let mut since = None;
+    for _ in 0..120 {
+        let cap = step(&mut gpu, &mut vis, &settings, true);
+        if since.is_none() && vis.kick > 0.8 {
+            since = Some(0);
+        }
+        if let Some(n) = since.as_mut() {
+            *n += 1;
+            if *n == 12 {
+                if let Some(img) = cap {
+                    save("rays.png", img);
+                }
+                break;
+            }
+        }
+    }
+    let ember = rays::Settings { colors: rays::Colors::Ember, ..Default::default() };
+    let tilt = rays::Settings {
+        origin: 0.2,
+        angle: 30.0,
+        spread: 1.6,
+        length: 1.3,
+        rays: 20,
+        particles: 40_000,
+        ripples: rays::Ripples::Scattered,
+        ..Default::default()
+    };
+    for (look, name) in [(ember, "ember"), (tilt, "tilt")] {
+        settings.scenes.rays = look;
+        for _ in 0..40 {
+            step(&mut gpu, &mut vis, &settings, false);
+        }
+        if let Some(img) = step(&mut gpu, &mut vis, &settings, true) {
+            save(&format!("rays_{name}.png"), img);
+        }
+    }
+
     let expected = (time * BPM / 60.0) as u32;
     let phases: Vec<f32> = phases.iter().map(|p| (p * 100.0).round() / 100.0).collect();
     report += &format!(

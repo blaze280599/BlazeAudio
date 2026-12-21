@@ -21,6 +21,7 @@ pub mod ball;
 pub mod disc;
 pub mod glyphs;
 pub mod heatwave;
+pub mod rays;
 pub mod scope;
 mod terminal;
 pub mod tunnel;
@@ -44,11 +45,12 @@ pub enum SceneId {
     NeonTunnel,
     NeonGlyphs,
     Heatwave,
+    ParticleRays,
 }
 
 impl SceneId {
     /// In the order of the sidebar buttons.
-    pub const ALL: [SceneId; 8] = [
+    pub const ALL: [SceneId; 9] = [
         SceneId::Terminal,
         SceneId::GradientAscii,
         SceneId::Scope,
@@ -57,6 +59,7 @@ impl SceneId {
         SceneId::NeonTunnel,
         SceneId::NeonGlyphs,
         SceneId::Heatwave,
+        SceneId::ParticleRays,
     ];
 
     pub fn name(self) -> &'static str {
@@ -69,6 +72,7 @@ impl SceneId {
             SceneId::NeonTunnel => "Neon Tunnel",
             SceneId::NeonGlyphs => "Neon Glyphs",
             SceneId::Heatwave => "Heatwave",
+            SceneId::ParticleRays => "Particle Rays",
         }
     }
 
@@ -83,6 +87,7 @@ impl SceneId {
             SceneId::NeonTunnel => Box::new(tunnel::NeonTunnel::new(gpu)),
             SceneId::NeonGlyphs => Box::new(glyphs::NeonGlyphs::new(gpu, size)),
             SceneId::Heatwave => Box::new(heatwave::Heatwave::new(gpu, size)),
+            SceneId::ParticleRays => Box::new(rays::ParticleRays::new(gpu, size)),
         }
     }
 
@@ -111,6 +116,7 @@ pub struct SceneSettings {
     pub tunnel: tunnel::Settings,
     pub glyphs: glyphs::Settings,
     pub heatwave: heatwave::Settings,
+    pub rays: rays::Settings,
 }
 
 impl SceneSettings {
@@ -125,6 +131,7 @@ impl SceneSettings {
             SceneId::NeonTunnel => Some(&mut self.tunnel),
             SceneId::NeonGlyphs => Some(&mut self.glyphs),
             SceneId::Heatwave => Some(&mut self.heatwave),
+            SceneId::ParticleRays => Some(&mut self.rays),
         }
     }
 
